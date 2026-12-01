@@ -46,12 +46,12 @@ namespace GameRes.Formats.NSystem
 
         public override ImageMetaData ReadMetaData (IBinaryStream file)
         {
-            var header = file.ReadHeader (0x1C);
+            var header = file.ReadHeader (0x1A);
             int header_size = header.ToUInt16 (4);
             uint width      = header.ToUInt16 (0xC);
             uint height     = header.ToUInt16 (0xE);
             int unpacked_size = header.ToInt32 (0x10);
-            int mode        = header.ToInt32 (0x18);
+            int mode        = header.ToInt16 (0x18);
             if (mode < 0 || mode > 2)
                 return null;
             return new MgdMetaData
