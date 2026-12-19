@@ -94,7 +94,7 @@ namespace GameRes.Formats.LightVN
             var data = new byte[zent.UnpackedSize];
             using (var input = zarc.Native.GetInputStream (zent.NativeEntry))
                 input.Read (data, 0, data.Length);
-            McdatArchive.Decrypt (data, McdatOpener.DefaultKey, 100);
+            McdatArchive.Decrypt (data, McdatOpener.DefaultKey, 100, 0);
             return new BinMemoryStream (data, zent.Name);
         }
 
