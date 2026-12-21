@@ -131,7 +131,7 @@ namespace GameRes.Cryptography
         {
             Initialize();
             Update (data, pos, count);
-            Final();
+            Final (true);
             var hash = new byte[16];
             Buffer.BlockCopy (m_state, 0, hash, 0, 16);
             return hash;
@@ -171,10 +171,11 @@ namespace GameRes.Cryptography
             }
         }
 
-        public void Final ()
+        public void Final (bool update_bitcount = false)
         {
             Buffer.BlockCopy (Terminator, 0, m_buffer, m_buf_pos++, 1);
             int buf_count = 64 - m_buf_pos;
+            int padded_bits = (buf_count + 1) << 3;
         
             if (buf_count < 8)
             {
@@ -182,13 +183,15 @@ namespace GameRes.Cryptography
                 Transform();
                 m_buf_pos = 0;
                 buf_count = 64;
+                padded_bits += 512;
             }
             Buffer.BlockCopy (ZeroBytes, 0, m_buffer, m_buf_pos, buf_count-8);
             m_buffer[14] = (uint)m_bit_count;
             m_buffer[15] = (uint)(m_bit_count >> 32);
             Transform();
             m_buf_pos = 0;
-            // XXX m_bit_count is not reset -- this is intentional.
+            if (update_bitcount)
+                m_bit_count += padded_bits;
         }
 
         static readonly byte[] Terminator = new byte[1] { 0x80 };

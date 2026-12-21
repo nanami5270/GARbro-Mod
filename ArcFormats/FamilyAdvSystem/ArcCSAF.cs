@@ -96,41 +96,52 @@ namespace GameRes.Formats.FamilyAdvSystem
                 {
                     file.View.Read (0x20, index, 0, index_size + names_size);
                 }
-                using (var md5 = MD5.Create())
+                var md5 = new Cryptography.MD5();
+                var hash = md5.ComputeHash (index);
+                if (!hash.SequenceEqual (arc_md5))
                 {
-                    var hash = md5.ComputeHash (index);
+                    if (!is_encrypted)
+                        return null;
+                    enc.ResetState = false;
+                    using (var decryptor = enc.CreateDecryptor (0))
+                    using (var enc_names = file.CreateStream (0x20 + index_size, names_size))
+                    using (var dec_names = new InputCryptoStream (enc_names, decryptor))
+                    {
+                        dec_names.Read (index, (int)index_size, (int)names_size);
+                    }
+                    hash = md5.ComputeHash (index);
                     if (!hash.SequenceEqual (arc_md5))
                         return null;
-                    int index_pos = 0x10;
-                    int name_pos = (int)index_size;
-                    var dir = new List<Entry> (count);
-                    for (int i = 0; i < count; ++i)
-                    {
-                        int j;
-                        for (j = name_pos; j+1 < index.Length; j += 2)
-                        {
-                            if (index[j] == 0 && index[j+1] == 0)
-                                break;
-                        }
-                        int name_length = j - name_pos;
-                        var name = Encoding.Unicode.GetString (index, name_pos, name_length);
-//                        hash = md5.ComputeHash (index, name_pos, name_length); // == [index_pos-0x10]
-                        name_pos += name_length + 10;
-
-                        var entry = Create<Entry> (name);
-                        entry.Offset = (long)index.ToUInt32 (index_pos) << 12;
-                        entry.Size = index.ToUInt32 (index_pos+4);
-                        index_pos += 0x18;
-                        if (!entry.CheckPlacement (file.MaxOffset))
-                            return null;
-                        dir.Add (entry);
-                    }
-                    if (!is_encrypted)
-                        return new ArcFile (file, this, dir);
-                    var arc = new CsafArchive (file, this, dir, enc);
-                    enc = null;
-                    return arc;
                 }
+                int index_pos = 0x10;
+                int name_pos = (int)index_size;
+                var dir = new List<Entry> (count);
+                for (int i = 0; i < count; ++i)
+                {
+                    int j;
+                    for (j = name_pos; j+1 < index.Length; j += 2)
+                    {
+                        if (index[j] == 0 && index[j+1] == 0)
+                            break;
+                    }
+                    int name_length = j - name_pos;
+                    var name = Encoding.Unicode.GetString (index, name_pos, name_length);
+//                    hash = md5.ComputeHash (index, name_pos, name_length); // == [index_pos-0x10]
+                    name_pos += name_length + 10;
+
+                    var entry = Create<Entry> (name);
+                    entry.Offset = (long)index.ToUInt32 (index_pos) << 12;
+                    entry.Size = index.ToUInt32 (index_pos+4);
+                    index_pos += 0x18;
+                    if (!entry.CheckPlacement (file.MaxOffset))
+                        return null;
+                    dir.Add (entry);
+                }
+                if (!is_encrypted)
+                    return new ArcFile (file, this, dir);
+                var arc = new CsafArchive (file, this, dir, enc);
+                enc = null;
+                return arc;
             }
             finally
             {
@@ -199,14 +210,16 @@ namespace GameRes.Formats.FamilyAdvSystem
 
     internal class CsafEncryption : IDisposable
     {
-        Aes     m_aes;
-        MD5     m_md5;
-        byte[]  m_key;
-        byte[]  m_iv;
+        Aes               m_aes;
+        Cryptography.MD5  m_md5;
+        byte[]            m_key;
+        byte[]            m_iv;
+
+        public bool ResetState = true;
 
         public CsafEncryption (string password, byte[] iv)
         {
-            m_md5 = MD5.Create();
+            m_md5 = new Cryptography.MD5();
             m_aes = Aes.Create();
             m_aes.Mode = CipherMode.CBC;
             m_aes.Padding = PaddingMode.None;
@@ -250,8 +263,13 @@ namespace GameRes.Formats.FamilyAdvSystem
             {
                 buf[i] = Binary.RotByteL (m_key[16 + ((offset + i) & 0xF)], shift);
             }
-            hash = m_md5.ComputeHash (buf, 0, 16);
-            Buffer.BlockCopy (hash, 0, key, 16, 16);
+            if (ResetState)
+            {
+                m_md5.Initialize();
+            }
+            m_md5.Update (buf, 0, 16);
+            m_md5.Final();
+            Buffer.BlockCopy (m_md5.State, 0, key, 16, 16);
             return key;
         }
 
@@ -262,7 +280,6 @@ namespace GameRes.Formats.FamilyAdvSystem
             if (!m_disposed)
             {
                 m_aes.Dispose();
-                m_md5.Dispose();
                 m_disposed = true;
             }
         }

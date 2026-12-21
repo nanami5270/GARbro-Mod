@@ -150,7 +150,7 @@ namespace GameRes.Formats.LightVN
 
             string root = file.Name.Remove(file.Name.Length - smIndexRelativePath.Length);
             byte[] key = this.QueryKey();
-            
+
             Dictionary<string, string> map = null;
             int mode;
 
