@@ -3,6 +3,15 @@ GARbro
 
 Visual Novels resource browser.
 
+> [!IMPORTANT]
+> **.NET 10 migration**
+>
+> We are planning to migrate to .NET 10, which will bring performance improvements and a better development experience.
+>
+> You should try [our new version](https://github.com/crskycode/GARbro/actions?query=branch%3Anet10-migration) first, and fall back to the [.NET Framework version](https://github.com/crskycode/GARbro/releases) if you run into any issues.
+>
+> If you're willing, you can report any problems you encounter in the [issues](https://github.com/crskycode/GARbro/issues).
+
 Requires .NET Framework v4.7.2 or newer (https://dotnet.microsoft.com/en-us/download/dotnet-framework/net472)
 
 [Supported formats](https://morkt.github.io/GARbro/supported.html)
