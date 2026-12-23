@@ -308,6 +308,9 @@
     <Compile Include="Unknown\ImageCTF.cs" />
     <Compile Include="Uran\ImageDAR.cs" />
     <Compile Include="Uran\ImageNCL.cs" />
+    <Compile Include="Winc\ArcFOS.cs" />
+    <Compile Include="Winc\ArcPAC.cs" />
+    <Compile Include="Winc\ImageV12.cs" />
     <Compile Include="Wing\ImageGEM.cs" />
     <Compile Include="Witch\ArcDAT.cs" />
     <Compile Include="Witch\ArcPCD.cs" />
@@ -386,9 +389,6 @@
       <Project>{453c087f-e416-4ae9-8c03-d8760da0574b}</Project>
       <Name>GameRes</Name>
     </ProjectReference>
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Nanami\" />
   </ItemGroup>
   <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

@@ -38,14 +38,16 @@ namespace GameRes.Formats.LightVN
         private readonly Dictionary<string, string> mMap;
         private readonly string mRoot;
         private readonly byte[] mKey;
+        private readonly int mMode;
 
         public McdatArchive(ArcView arc, ArchiveFormat impl, ICollection<Entry> dir, 
-                            Dictionary<string, string> map, string root, byte[] key)
+                            Dictionary<string, string> map, string root, byte[] key, int mode)
                 : base(arc, impl, dir)
         {
             this.mMap = map;
             this.mRoot = root;
             this.mKey = key;
+            this.mMode = mode;
         }
 
         public string GetFilePath(string name)
@@ -75,10 +77,10 @@ namespace GameRes.Formats.LightVN
 
         public void Decrypt(byte[] data)
         {
-            McdatArchive.Decrypt(data, this.mKey, 100);
+            McdatArchive.Decrypt(data, this.mKey, 100, this.mMode);
         }
 
-        public static void Decrypt(byte[] data, byte[] key, int length)
+        public static void Decrypt(byte[] data, byte[] key, int length, int mode)
         {
             int dataLen = data.Length;
 
@@ -92,10 +94,21 @@ namespace GameRes.Formats.LightVN
                 decLen = Math.Min(dataLen, length);
             }
 
-            for (int i = 1; i < decLen; ++i)
+            if (mode == 0)
             {
-                byte k = key[i % key.Length];
-                data[dataLen - i] ^= k;
+                for (int i = 1; i < decLen; ++i)
+                {
+                    byte k = key[i % key.Length];
+                    data[dataLen - i] ^= k;
+                }
+            }
+            else if (mode == 1)
+            {
+                for (int i = 0; i < decLen; ++i)
+                {
+                    byte k = key[i % key.Length];
+                    data[dataLen - i - 1] ^= k;
+                }
             }
 
             for (int i = 0; i < decLen; ++i)
@@ -138,18 +151,21 @@ namespace GameRes.Formats.LightVN
             string root = file.Name.Remove(file.Name.Length - smIndexRelativePath.Length);
             byte[] key = this.QueryKey();
 
-            byte[] index = file.View.ReadBytes(0L, (uint)file.MaxOffset);
-            McdatArchive.Decrypt(index, key, -1);
-
             Dictionary<string, string> map = null;
-            try
+            int mode;
+
+            for (mode = 0; mode < 2; ++mode)
             {
-                string json = Encoding.UTF8.GetString(index);
-                map = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
-            }
-            catch
-            {
-                return null;
+                byte[] index = file.View.ReadBytes(0L, (uint)file.MaxOffset);
+                McdatArchive.Decrypt(index, key, -1, mode);
+
+                try
+                {
+                    string json = Encoding.UTF8.GetString(index);
+                    map = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+                    break; // only happens after a successful deserialization
+                }
+                catch {}
             }
 
             if (map == null)
@@ -166,7 +182,7 @@ namespace GameRes.Formats.LightVN
                 entries.Add(entry);
             }
 
-            McdatArchive mcdatArc = new McdatArchive(file, this, entries, map, root, key);
+            McdatArchive mcdatArc = new McdatArchive(file, this, entries, map, root, key, mode);
             mcdatArc.RestoreSize();
             return mcdatArc;
         }

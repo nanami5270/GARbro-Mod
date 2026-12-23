@@ -117,6 +117,7 @@
     <Compile Include="CatSystem\ImageATX.cs" />
     <Compile Include="CellWorks\ArcDB.cs" />
     <Compile Include="Artemis\GplexBuffers.cs" />
+    <Compile Include="Microsoft\ArcCFB.cs" />
     <Compile Include="Microsoft\ArcEXE.cs" />
     <Compile Include="Microsoft\ArcNE.cs" />
     <Compile Include="Opus\AudioOPUS.cs" />
